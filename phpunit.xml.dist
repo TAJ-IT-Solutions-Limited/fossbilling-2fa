@@ -5,6 +5,7 @@
       <file>tests/TotpTest.php</file>
       <file>tests/ServiceTest.php</file>
       <file>tests/LoginWidgetTest.php</file>
+      <file>tests/CatalogueTest.php</file>
     </testsuite>
   </testsuites>
 </phpunit>

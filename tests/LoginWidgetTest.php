@@ -24,6 +24,9 @@ final class LoginWidgetTest extends TestCase
             $this->assertMatchesRegularExpression('/if \(m\) \{ reveal\(\); \}/', $source);
             $this->assertDoesNotMatchRegularExpression('/if \(isError\)/', $source);
             $this->assertStringContainsString('input.focus()', $source);
+            $this->assertStringContainsString('\\u202B', $source);
+            $this->assertStringContainsString('\\u202C', $source);
+            $this->assertStringContainsString('ar|fa|he|ur', $source);
 
             $this->assertSame(1, preg_match('#text\.match\((/[^/]+/)\)#', $source, $found));
             $pattern = $found[1];

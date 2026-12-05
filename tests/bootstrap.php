@@ -43,6 +43,11 @@ namespace FOSSBilling {
     {
         public function __construct(string $message = '', mixed $data = null, int $code = 0)
         {
+            if (function_exists('__trans')) {
+                $message = __trans($message, is_array($data) ? $data : null);
+            } elseif (is_array($data)) {
+                $message = strtr($message, $data);
+            }
             parent::__construct($message, $code);
         }
     }
@@ -134,9 +139,45 @@ namespace FOSSBilling\Validation\Api {
 }
 
 namespace {
-    function __trans(string $message): string
+    function __trans(string $message, ?array $variables = null): string
     {
-        return $message;
+        return is_array($variables) ? strtr($message, $variables) : $message;
+    }
+
+    /**
+     * Same signature as FOSSBilling 0.8.9 Box_Translate::__pluralTrans.
+     * English uses the singular at 1. Arabic uses the six forms in ar_SA.po.
+     */
+    function __pluralTrans(string $msgid, string $msgidPlural, int $number, ?array $values = null): string
+    {
+        $locale = $GLOBALS['tajhost2fa_locale'] ?? 'en_US';
+        if (str_starts_with($locale, 'ar')) {
+            $text = tajhost2fa_arabic_plural($number);
+        } else {
+            $text = $number === 1 ? $msgid : $msgidPlural;
+        }
+        if (is_array($values)) {
+            $text = strtr($text, $values);
+        }
+
+        return $text;
+    }
+
+    function tajhost2fa_arabic_plural(int $number): string
+    {
+        $po = (string) file_get_contents(dirname(__DIR__) . '/docs/locale/ar_SA.po');
+        if (!preg_match('/msgid "Too many wrong codes\. Try again in :min minute\."\nmsgid_plural ".*\n((?:msgstr\[\d+\] ".*"\n)+)/', $po, $block)) {
+            return '';
+        }
+        $forms = [];
+        if (preg_match_all('/msgstr\[(\d+)\] "(.*)"/', $block[1], $found, PREG_SET_ORDER)) {
+            foreach ($found as $row) {
+                $forms[(int) $row[1]] = stripcslashes($row[2]);
+            }
+        }
+        $index = $number === 0 ? 0 : ($number === 1 ? 1 : ($number === 2 ? 2 : (($number % 100 >= 3 && $number % 100 <= 10) ? 3 : ($number % 100 >= 11 ? 4 : 5))));
+
+        return $forms[$index] ?? '';
     }
 
     class Box_Event

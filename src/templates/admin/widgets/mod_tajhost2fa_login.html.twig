@@ -5,10 +5,22 @@
            inputmode="text" autocomplete="one-time-code" maxlength="11" spellcheck="false"
            placeholder="{{ '6-digit code or backup code'|trans }}">
     <div class="form-hint mt-1" id="tajhost2fa-hint">{{ 'Open your authenticator app and enter the current code.'|trans }}</div>
+    <input type="hidden" name="tajhost2fa_locale" value="{{ guest.system_locale|default('')|e('html_attr') }}">
 </div>
 <script>
 (function () {
     var ACTION = 'staff/login';
+    var PAGE = {
+        invalid: {{ 'Invalid two-factor authentication code.'|trans|json_encode|raw }},
+        reused: {{ 'This code was already used. Wait for the next code.'|trans|json_encode|raw }}
+    };
+    var LOCALE = {{ guest.system_locale|default('')|json_encode|raw }};
+    function show(text) {
+        if (/^(ar|fa|he|ur)_/i.test(LOCALE)) {
+            return '\u202B' + text + '\u202C';
+        }
+        return text;
+    }
     function init() {
         var box = document.getElementById('tajhost2fa-login');
         var form = document.querySelector('form[action*="' + ACTION + '"]');
@@ -31,8 +43,12 @@
                 var m = text.match(/\((200[123])\)\s*$/);
                 if (m) { reveal(); }
                 if (m && m[1] === '2001') { return; }
-                if (m) { return original(text.replace(/\s*\(200[123]\)\s*$/, ''), type); }
-                return original(message, type);
+                if ((m && m[1] === '2003') || text.indexOf('Too many wrong codes') !== -1) {
+                    return original(show(text.replace(/\s*\(2003\)\s*$/, '')), type);
+                }
+                if (text.indexOf('already used') !== -1 || text.indexOf(PAGE.reused) !== -1) { return original(show(PAGE.reused), type); }
+                if (m && m[1] === '2002') { return original(show(PAGE.invalid), type); }
+                return original(show(text.replace(/\s*\(200[123]\)\s*$/, '')), type);
             };
             ui.__tajhost2fa = true;
         }

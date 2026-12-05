@@ -33,7 +33,7 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
     public const PERIOD = 30;
     public const WINDOW = 1; // accept +/- 1 time step (30s) of clock drift
 
-    public const MAX_FAILED_ATTEMPTS = 5;
+    public const MAX_FAILED_ATTEMPTS = 3;
     public const LOCK_MINUTES = 15;
 
     public const BACKUP_CODE_COUNT = 10;
@@ -205,6 +205,7 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
 
     public function verifyLogin(string $type, int $userId): void
     {
+        $this->applyPageLocale();
         $record = $this->getRecord($type, $userId);
         if (!$record || !(int) $record['enabled']) {
             return; // 2FA not enabled for this account
@@ -227,11 +228,14 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
                 return;
             }
         } catch (InformationException $error) {
-            $this->registerFailure($record);
+            $this->logLine('2FA: reused code for ' . $this->who($record) . ' from ' . $this->clientIp());
             throw $error;
         }
 
-        $this->registerFailure($record);
+        $minutes = $this->registerFailure($record);
+        if ($minutes > 0) {
+            throw new InformationException($this->lockMessage($minutes), null, self::ERR_LOCKED);
+        }
 
         throw new InformationException('Invalid two-factor authentication code.', null, self::ERR_CODE_INVALID);
     }
@@ -309,7 +313,7 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
                 if ($changed !== 1) {
                     return false;
                 }
-                $this->di['logger']->info(sprintf('2FA backup code used by %s #%d (%d remaining)', $record['user_type'], $record['user_id'], count($hashes)));
+                $this->logLine(sprintf('2FA: backup code used by %s; %d left', $this->roleId($record), count($hashes)));
 
                 return true;
             }
@@ -323,48 +327,131 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
         if (!empty($record['locked_until']) && strtotime((string) $record['locked_until']) > time()) {
             $minutes = (int) ceil((strtotime((string) $record['locked_until']) - time()) / 60);
 
-            throw new InformationException('Too many invalid two-factor codes. Try again in :min minutes.', [':min' => $minutes], self::ERR_LOCKED);
+            throw new InformationException($this->lockMessage($minutes), null, self::ERR_LOCKED);
         }
     }
 
-    private function registerFailure(array $record): void
+    private function registerFailure(array $record): int
     {
-        $this->consumeIpLimit();
         $failed = (int) $record['failed_attempts'] + 1;
         $minutes = $this->lockMinutes($failed);
         $lockedUntil = $minutes > 0 ? date('Y-m-d H:i:s', time() + $minutes * 60) : null;
+        $ip = $this->clientIp();
+        $this->logLine('2FA: wrong code for ' . $this->who($record) . ' from ' . $ip);
         if ($minutes > 0) {
-            $this->di['logger']->warning(sprintf('2FA locked for %s #%d for %d minutes after %d invalid codes', $record['user_type'], $record['user_id'], $minutes, $failed));
+            $this->logLine(sprintf('2FA: %s locked for %d minutes after %d wrong codes from %s', $this->roleId($record), $minutes, $failed, $ip));
         }
 
         $this->di['db']->exec(
             'UPDATE `' . self::TABLE . '` SET failed_attempts = :f, locked_until = :l, updated_at = :now WHERE id = :id',
             ['f' => $failed, 'l' => $lockedUntil, 'now' => $this->now(), 'id' => $record['id']]
         );
+
+        return $minutes;
     }
 
-    /** Five failures lock for 15 minutes, ten for 30, fifteen and above for 60. The counter stays. */
+    /**
+     * FOSSBilling 0.8.9 Box_Translate::__pluralTrans, which calls _ngettext.
+     * A remaining lock is at least one minute, so the zero form is not shown.
+     */
+    private function lockMessage(int $minutes): string
+    {
+        if ($minutes < 1) {
+            $minutes = 1;
+        }
+
+        return __pluralTrans(
+            'Too many wrong codes. Try again in :min minute.',
+            'Too many wrong codes. Try again in :min minutes.',
+            $minutes,
+            [':min' => $minutes]
+        );
+    }
+
+    /**
+     * Lock on every third failure, and also on the 10th. The counter stays.
+     * Below 10 the lock is 15 minutes, 10 to 14 is 30, and 15 and above is 60.
+     */
     private function lockMinutes(int $failed): int
     {
+        $locks = ($failed >= 3 && $failed % 3 === 0) || $failed === 10;
+        if (!$locks) {
+            return 0;
+        }
         if ($failed >= 15) {
             return 60;
         }
         if ($failed >= 10) {
             return 30;
         }
-        if ($failed >= self::MAX_FAILED_ATTEMPTS) {
-            return self::LOCK_MINUTES;
-        }
 
-        return 0;
+        return self::LOCK_MINUTES;
     }
 
-    /** Counts a failed code against the existing core api_login window for this IP. */
+    /**
+     * Setup still spends one api_login token. A wrong login code must not:
+     * guest staff_login and client_login already spend one, and a second spend
+     * can throw the generic 429 before this module records its own lock.
+     */
     private function consumeIpLimit(): void
     {
         if (!isset($this->di['rate_limiter'])) {
             return;
         }
+        $this->di['rate_limiter']->consumeOrThrow('api_login', $this->clientIp());
+    }
+
+    /**
+     * The login page is translated from the cookie or Accept-Language.
+     * The guest login POST is a separate request, and its detected locale can
+     * stay the default while that page is already Arabic. The form sends the
+     * page locale so this exception is translated in the same language.
+     */
+    private function applyPageLocale(): void
+    {
+        $locale = $this->submittedLocale();
+        if (preg_match('/^[a-z]{2}_[A-Z]{2}$/', $locale) !== 1) {
+            return;
+        }
+        if (class_exists(\FOSSBilling\i18n::class) && !in_array($locale, \FOSSBilling\i18n::getLocales(), true)) {
+            return;
+        }
+        if (!isset($this->di['translate']) || !is_callable($this->di['translate'])) {
+            return;
+        }
+        $translator = ($this->di['translate'])();
+        if (!is_object($translator) || !method_exists($translator, 'setLocale') || !method_exists($translator, 'setup')) {
+            return;
+        }
+        $translator->setLocale($locale);
+        $translator->setup();
+    }
+
+    private function submittedLocale(): string
+    {
+        if (!isset($this->di['request']) || !is_object($this->di['request'])) {
+            return '';
+        }
+        $request = $this->di['request'];
+        $value = null;
+        if (isset($request->request) && is_object($request->request) && method_exists($request->request, 'get')) {
+            $value = $request->request->get('tajhost2fa_locale');
+        }
+        if (!is_string($value) || $value === '') {
+            $content = method_exists($request, 'getContent') ? $request->getContent() : '';
+            if (is_string($content) && $content !== '') {
+                $json = json_decode($content, true);
+                if (is_array($json) && isset($json['tajhost2fa_locale']) && is_scalar($json['tajhost2fa_locale'])) {
+                    $value = (string) $json['tajhost2fa_locale'];
+                }
+            }
+        }
+
+        return is_string($value) ? trim($value) : '';
+    }
+
+    private function clientIp(): string
+    {
         $ip = '0.0.0.0';
         if (isset($this->di['request']) && is_object($this->di['request']) && method_exists($this->di['request'], 'getClientIp')) {
             $ip = trim((string) $this->di['request']->getClientIp());
@@ -374,7 +461,51 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
         if ($ip === '') {
             $ip = '0.0.0.0';
         }
-        $this->di['rate_limiter']->consumeOrThrow('api_login', $ip);
+
+        return $ip;
+    }
+
+    private function logLine(string $message): void
+    {
+        if (isset($this->di['logger']) && is_object($this->di['logger']) && method_exists($this->di['logger'], 'info')) {
+            $this->di['logger']->info($message);
+        }
+    }
+
+    private function roleId(array $record): string
+    {
+        $id = (int) $record['user_id'];
+        if (($record['user_type'] ?? '') === self::TYPE_CLIENT) {
+            return 'client #' . $id;
+        }
+
+        return 'staff ' . $id;
+    }
+
+    private function who(array $record): string
+    {
+        if (($record['user_type'] ?? '') === self::TYPE_CLIENT) {
+            return $this->roleId($record);
+        }
+        $name = $this->staffName((int) $record['user_id']);
+        if ($name === '') {
+            return $this->roleId($record);
+        }
+
+        return $this->roleId($record) . ' (' . $name . ')';
+    }
+
+    private function staffName(int $id): string
+    {
+        if (!isset($this->di['db']) || !is_object($this->di['db']) || !method_exists($this->di['db'], 'getRow')) {
+            return '';
+        }
+        $row = $this->di['db']->getRow('SELECT name FROM admin WHERE id = :id', ['id' => $id]);
+        if (!is_array($row)) {
+            return '';
+        }
+
+        return trim(str_replace(["\r", "\n"], ' ', (string) ($row['name'] ?? '')));
     }
 
     /* ------------------------------------------------------------------
@@ -567,8 +698,8 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
             $this->di['mod_service']('email')->sendMail(
                 $to,
                 $from,
-                'Two-factor authentication was reset',
-                'A staff member reset two-factor authentication on your account. Set it up again before the next sign-in. أعاد أحد الموظفين ضبط التحقق بخطوتين. أعد إعداده قبل تسجيل الدخول التالي.',
+                __trans('Two-factor authentication was reset'),
+                __trans('A staff member reset two-factor authentication on your account. Set it up again before the next sign-in.'),
                 null,
                 null,
                 $type === self::TYPE_CLIENT ? $userId : null,

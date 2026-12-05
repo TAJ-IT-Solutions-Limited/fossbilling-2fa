@@ -1,0 +1,280 @@
+msgid ""
+msgstr ""
+"Language: ar_SA\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5;\n"
+
+msgid "2FA"
+msgstr "التحقق بخطوتين"
+
+msgid "6-digit code or backup code"
+msgstr "رمز من 6 أرقام أو رمز احتياطي"
+
+msgid "A staff member reset two-factor authentication on your account. Set it up again before the next sign-in."
+msgstr "أعاد أحد الموظفين ضبط التحقق بخطوتين على حسابك. أعد إعداده قبل تسجيل الدخول التالي."
+
+msgid "Add a second step to your login with an authenticator app."
+msgstr "أضف خطوة ثانية لتسجيل الدخول باستخدام تطبيق مصادقة."
+
+msgid "Allow clients to enable 2FA"
+msgstr "اسمح للعملاء بتفعيل التحقق بخطوتين"
+
+msgid "Allows the staff member to view 2FA status and reset 2FA for other staff members and clients."
+msgstr "يسمح للموظف بعرض حالة التحقق بخطوتين وإعادة ضبطه لموظفين وعملاء آخرين."
+
+msgid "Are you sure? Your account will be protected by your password only."
+msgstr "هل أنت متأكد؟ ستحمي حسابك كلمة المرور فقط."
+
+msgid "Backup codes"
+msgstr "الرموز الاحتياطية"
+
+msgid "Backup codes left"
+msgstr "الرموز الاحتياطية المتبقية"
+
+msgid "Cancel"
+msgstr "إلغاء"
+
+msgid "Cannot scan? Enter this key manually:"
+msgstr "لا يمكنك المسح؟ أدخل هذا المفتاح يدوياً:"
+
+msgid "Clients can turn on 2FA from their dashboard. Turning this off stops asking clients for codes."
+msgstr "يمكن للعملاء تفعيل التحقق بخطوتين من لوحة التحكم. عند إيقاف هذا الخيار لا يُطلب منهم رمز."
+
+msgid "Clients with 2FA"
+msgstr "العملاء الذين فعّلوا التحقق بخطوتين"
+
+msgid "Code or backup code"
+msgstr "رمز أو رمز احتياطي"
+
+msgid "Configuration Updated"
+msgstr "تم تحديث الإعدادات"
+
+msgid "Copied to clipboard"
+msgstr "نُسخ إلى الحافظة"
+
+msgid "Copy"
+msgstr "نسخ"
+
+msgid "Could not draw the QR code. Use the key below."
+msgstr "تعذر رسم رمز QR. استخدم المفتاح أدناه."
+
+msgid "Disable 2FA"
+msgstr "إيقاف التحقق بخطوتين"
+
+msgid "Disabled"
+msgstr "غير مفعّل"
+
+msgid "Download .txt"
+msgstr "تنزيل ملف نصي"
+
+msgid "Each code can be used once to sign in if you lose your phone. Store them somewhere safe (a password manager or printed). They will not be shown again."
+msgstr "يمكن استخدام كل رمز مرة واحدة لتسجيل الدخول إذا فقدت هاتفك. احفظها في مكان آمن (مدير كلمات مرور أو نسخة مطبوعة). لن تظهر مرة أخرى."
+
+msgid "Email"
+msgstr "البريد الإلكتروني"
+
+msgid "Enable 2FA"
+msgstr "تفعيل التحقق بخطوتين"
+
+msgid "Enable two-factor authentication"
+msgstr "تفعيل التحقق بخطوتين"
+
+msgid "Enabled"
+msgstr "مفعّل"
+
+msgid "Enabled on"
+msgstr "تاريخ التفعيل"
+
+msgid "Enter a code from your authenticator app (or a backup code) to confirm."
+msgstr "أدخل رمزاً من تطبيق المصادقة (أو رمزاً احتياطياً) للتأكيد."
+
+msgid "Enter a valid code from your authenticator app."
+msgstr "أدخل رمزاً صالحاً من تطبيق المصادقة."
+
+msgid "Enter the 6-digit code from your authenticator app, or one of your backup codes."
+msgstr "أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة، أو أحد رموزك الاحتياطية."
+
+msgid "Enter the 6-digit code shown in the app:"
+msgstr "أدخل الرمز المكوّن من 6 أرقام الظاهر في التطبيق:"
+
+msgid "Generate a new set of 10 backup codes. Your old codes will stop working. Enter a code from your authenticator app to confirm."
+msgstr "أنشئ مجموعة جديدة من 10 رموز احتياطية. ستتوقف رموزك القديمة عن العمل. أدخل رمزاً من تطبيق المصادقة للتأكيد."
+
+msgid "Generate new backup codes"
+msgstr "إنشاء رموز احتياطية جديدة"
+
+msgid "I have saved my codes"
+msgstr "لقد حفظت رموزي"
+
+msgid "Invalid two-factor authentication code."
+msgstr "رمز التحقق بخطوتين غير صحيح."
+
+msgid "Last used"
+msgstr "آخر استخدام"
+
+msgid "Manage 2FA"
+msgstr "إدارة التحقق بخطوتين"
+
+msgid "Manage two-factor authentication"
+msgstr "إدارة التحقق بخطوتين"
+
+msgid "Name"
+msgstr "الاسم"
+
+msgid "Name shown in the authenticator app"
+msgstr "الاسم الظاهر في تطبيق المصادقة"
+
+msgid "No clients have enabled 2FA yet."
+msgstr "لم يفعّل أي عميل التحقق بخطوتين بعد."
+
+msgid "Not set up"
+msgstr "لم يُفعَّل"
+
+msgid "Open your authenticator app and enter the current code."
+msgstr "افتح تطبيق المصادقة وأدخل الرمز الحالي."
+
+msgid "Profile"
+msgstr "الملف الشخصي"
+
+msgid "Protect your account"
+msgstr "احمِ حسابك"
+
+msgid "Protect your staff login with an authenticator app."
+msgstr "احمِ تسجيل دخولك بتطبيق مصادقة."
+
+msgid "Remove 2FA from this client?"
+msgstr "إزالة التحقق بخطوتين من هذا العميل؟"
+
+msgid "Remove 2FA from this staff member? They will have to set it up again."
+msgstr "إزالة التحقق بخطوتين من هذا الموظف؟ سيتعين عليه إعداده من جديد."
+
+msgid "Require 2FA for all staff members"
+msgstr "اطلب التحقق بخطوتين من كل الموظفين"
+
+msgid "Reset"
+msgstr "إعادة ضبط"
+
+msgid "Reset 2FA only after verifying the client’s identity (e.g. a client who lost their phone and backup codes)."
+msgstr "أعد ضبط التحقق بخطوتين فقط بعد التحقق من هوية العميل (مثلاً عميل فقد هاتفه ورموزه الاحتياطية)."
+
+msgid "Save"
+msgstr "حفظ"
+
+msgid "Save your backup codes"
+msgstr "احفظ رموزك الاحتياطية"
+
+msgid "Scan this QR code with your authenticator app:"
+msgstr "امسح رمز QR هذا بتطبيق المصادقة:"
+
+msgid "Set it up now to keep using the admin area."
+msgstr "أعدّه الآن لمواصلة استخدام لوحة الإدارة."
+
+msgid "Set up 2FA"
+msgstr "إعداد التحقق بخطوتين"
+
+msgid "Set up two-factor authentication before using the admin API."
+msgstr "فعّل التحقق بخطوتين قبل استخدام واجهة الإدارة."
+
+msgid "Settings"
+msgstr "الإعدادات"
+
+msgid "Staff members"
+msgstr "الموظفون"
+
+msgid "Staff members without 2FA are sent to the setup page until they enable it, and cannot turn it off."
+msgstr "يُوجَّه الموظفون الذين لم يفعّلوا التحقق بخطوتين إلى صفحة الإعداد حتى يفعّلوه، ولا يمكنهم إيقافه."
+
+msgid "Start the setup first."
+msgstr "ابدأ الإعداد أولاً."
+
+msgid "The code is not valid. Check that the time on your phone is correct and try again."
+msgstr "الرمز غير صحيح. تحقق من وقت هاتفك ثم أعد المحاولة."
+
+msgid "This code was already used. Wait for the next code."
+msgstr "استُخدم هذا الرمز من قبل. انتظر الرمز التالي."
+
+msgid "Too many wrong codes. Try again in :min minute."
+msgid_plural "Too many wrong codes. Try again in :min minutes."
+msgstr[0] "أدخلت رمزاً خاطئاً عدة مرات. تم إيقاف تسجيل الدخول مؤقتاً، حاول مجدداً بعد أقل من دقيقة."
+msgstr[1] "أدخلت رمزاً خاطئاً عدة مرات. تم إيقاف تسجيل الدخول مؤقتاً، حاول مجدداً بعد دقيقة واحدة."
+msgstr[2] "أدخلت رمزاً خاطئاً عدة مرات. تم إيقاف تسجيل الدخول مؤقتاً، حاول مجدداً بعد دقيقتين."
+msgstr[3] "أدخلت رمزاً خاطئاً عدة مرات. تم إيقاف تسجيل الدخول مؤقتاً، حاول مجدداً بعد :min دقائق."
+msgstr[4] "أدخلت رمزاً خاطئاً عدة مرات. تم إيقاف تسجيل الدخول مؤقتاً، حاول مجدداً بعد :min دقيقة."
+msgstr[5] "أدخلت رمزاً خاطئاً عدة مرات. تم إيقاف تسجيل الدخول مؤقتاً، حاول مجدداً بعد :min دقيقة."
+
+msgid "Turn off two-factor authentication"
+msgstr "إيقاف التحقق بخطوتين"
+
+msgid "Turn on two-factor authentication so nobody can sign in with just your password."
+msgstr "فعّل التحقق بخطوتين حتى لا يستطيع أحد تسجيل الدخول بكلمة المرور وحدها."
+
+msgid "Two-Factor Authentication"
+msgstr "التحقق بخطوتين"
+
+msgid "Two-factor authentication (2FA) adds a second step to your login: after your password you enter a 6-digit code from an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Authy, 1Password…). Even if someone steals your password, they cannot sign in without your phone."
+msgstr "يضيف التحقق بخطوتين خطوة ثانية لتسجيل الدخول: بعد كلمة المرور تدخل رمزاً من 6 أرقام من تطبيق مصادقة على هاتفك. حتى إذا سُرقت كلمة مرورك، لا يمكن الدخول بدون هاتفك."
+
+msgid "Two-factor authentication backup codes (each code works once)"
+msgstr "رموز التحقق بخطوتين الاحتياطية (كل رمز يعمل مرة واحدة)"
+
+msgid "Two-factor authentication by"
+msgstr "التحقق بخطوتين بواسطة"
+
+msgid "Two-factor authentication code"
+msgstr "رمز التحقق بخطوتين"
+
+msgid "Two-factor authentication has been disabled."
+msgstr "تم إيقاف التحقق بخطوتين."
+
+msgid "Two-factor authentication is already enabled."
+msgstr "التحقق بخطوتين مفعّل بالفعل."
+
+msgid "Two-factor authentication is already enabled. Disable it first to set up a new device."
+msgstr "التحقق بخطوتين مفعّل بالفعل. أوقفه أولاً لإعداد جهاز جديد."
+
+msgid "Two-factor authentication is mandatory for staff accounts and cannot be disabled."
+msgstr "التحقق بخطوتين إلزامي لحسابات الموظفين ولا يمكن إيقافه."
+
+msgid "Two-factor authentication is not available for client accounts."
+msgstr "التحقق بخطوتين غير متاح لحسابات العملاء."
+
+msgid "Two-factor authentication is not available for your account."
+msgstr "التحقق بخطوتين غير متاح لحسابك."
+
+msgid "Two-factor authentication is not enabled."
+msgstr "التحقق بخطوتين غير مفعّل."
+
+msgid "Two-factor authentication is now enabled."
+msgstr "تم تفعيل التحقق بخطوتين."
+
+msgid "Two-factor authentication is required."
+msgstr "التحقق بخطوتين مطلوب."
+
+msgid "Two-factor authentication was reset"
+msgstr "تمت إعادة ضبط التحقق بخطوتين"
+
+msgid "Two-factor authentication:"
+msgstr "التحقق بخطوتين:"
+
+msgid "Unknown account."
+msgstr "حساب غير معروف."
+
+msgid "Verify and enable"
+msgstr "تحقق وفعّل"
+
+msgid "You are running out of 2FA backup codes."
+msgstr "أوشكت رموزك الاحتياطية على النفاد."
+
+msgid "You cannot reset two-factor authentication for a higher-rank or super administrator."
+msgstr "لا يمكنك إعادة ضبط التحقق بخطوتين لمن هو أعلى منك رتبة أو لمدير عام."
+
+msgid "You cannot reset your own two-factor authentication."
+msgstr "لا يمكنك إعادة ضبط التحقق بخطوتين لحسابك."
+
+msgid "Your account"
+msgstr "حسابك"
+
+msgid "Your administrator requires two-factor authentication for this account."
+msgstr "يطلب المسؤول التحقق بخطوتين لهذا الحساب."
+
