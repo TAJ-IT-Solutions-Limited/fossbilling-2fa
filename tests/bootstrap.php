@@ -43,6 +43,11 @@ namespace FOSSBilling {
     {
         public function __construct(string $message = '', mixed $data = null, int $code = 0)
         {
+            if (function_exists('__trans')) {
+                $message = __trans($message, is_array($data) ? $data : null);
+            } elseif (is_array($data)) {
+                $message = strtr($message, $data);
+            }
             parent::__construct($message, $code);
         }
     }
@@ -134,9 +139,9 @@ namespace FOSSBilling\Validation\Api {
 }
 
 namespace {
-    function __trans(string $message): string
+    function __trans(string $message, ?array $variables = null): string
     {
-        return $message;
+        return is_array($variables) ? strtr($message, $variables) : $message;
     }
 
     class Box_Event

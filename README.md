@@ -11,9 +11,9 @@ Built and maintained by [TAJHOST](https://tajhost.com), the web hosting and IT s
 - **Staff.** 2FA can be made **mandatory** (the default). A staff member without 2FA is redirected to the setup page until they enable it, and cannot turn it off. The module also refuses other admin API calls when FOSSBilling fires `onBeforeAdminApiCall`. Version 0.8.9 does not fire that event, so the page redirect remains the enforcement that actually runs there.
 - **Clients.** 2FA is **optional**. It is turned on from the client area, and a card on the dashboard suggests enabling it.
 - **Brute-force protection:**
-  - After 5 invalid codes the account's 2FA is locked for 15 minutes. The counter is kept. At 10 failures the lock is 30 minutes, and at 15 or more it is 60 minutes.
-  - An older or already used time step is rejected. A reused code tells the user to wait for the next code, and it does not count toward the lock. A code that is still inside the clock window is never old enough to be treated as a new login.
-  - Each failed code also counts against FOSSBilling's existing per-IP `api_login` limit.
+  - After 3 invalid codes the account's 2FA is locked for 15 minutes. The counter is kept. At 10 failures the lock is 30 minutes, and at 15 or more it is 60 minutes. The message is "Too many wrong codes. Try again in 15 minutes." Arabic is in `docs/locale/ar_SA.po` and has to be merged into the live catalogue.
+  - An older or already used time step is rejected. A reused code tells the user to wait for the next code, writes one activity line, and does not count toward the lock. A code that is still inside the clock window is never old enough to be treated as a new login.
+  - The login request itself still counts against FOSSBilling's per-IP `api_login` limit (10 per hour, fixed window). A wrong code does not spend a second token on that same limit.
 - **Secrets encrypted at rest** with FOSSBilling's built-in `crypt` service.
 - **Administration.** Staff with the `manage` permission can see who has 2FA and reset it for a staff member or client who lost their phone.
 - **No core changes.** The extension uses only FOSSBilling's official extension points:

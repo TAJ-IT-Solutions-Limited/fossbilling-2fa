@@ -33,7 +33,7 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
     public const PERIOD = 30;
     public const WINDOW = 1; // accept +/- 1 time step (30s) of clock drift
 
-    public const MAX_FAILED_ATTEMPTS = 5;
+    public const MAX_FAILED_ATTEMPTS = 3;
     public const LOCK_MINUTES = 15;
 
     public const BACKUP_CODE_COUNT = 10;
@@ -227,11 +227,14 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
                 return;
             }
         } catch (InformationException $error) {
-            $this->registerFailure($record);
+            $this->logLine('2FA: reused code for ' . $this->who($record) . ' from ' . $this->clientIp());
             throw $error;
         }
 
-        $this->registerFailure($record);
+        $minutes = $this->registerFailure($record);
+        if ($minutes > 0) {
+            throw new InformationException('Too many wrong codes. Try again in :min minutes.', [':min' => $minutes], self::ERR_LOCKED);
+        }
 
         throw new InformationException('Invalid two-factor authentication code.', null, self::ERR_CODE_INVALID);
     }
@@ -309,7 +312,7 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
                 if ($changed !== 1) {
                     return false;
                 }
-                $this->di['logger']->info(sprintf('2FA backup code used by %s #%d (%d remaining)', $record['user_type'], $record['user_id'], count($hashes)));
+                $this->logLine(sprintf('2FA: backup code used by %s; %d left', $this->roleId($record), count($hashes)));
 
                 return true;
             }
@@ -323,27 +326,30 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
         if (!empty($record['locked_until']) && strtotime((string) $record['locked_until']) > time()) {
             $minutes = (int) ceil((strtotime((string) $record['locked_until']) - time()) / 60);
 
-            throw new InformationException('Too many invalid two-factor codes. Try again in :min minutes.', [':min' => $minutes], self::ERR_LOCKED);
+            throw new InformationException('Too many wrong codes. Try again in :min minutes.', [':min' => $minutes], self::ERR_LOCKED);
         }
     }
 
-    private function registerFailure(array $record): void
+    private function registerFailure(array $record): int
     {
-        $this->consumeIpLimit();
         $failed = (int) $record['failed_attempts'] + 1;
         $minutes = $this->lockMinutes($failed);
         $lockedUntil = $minutes > 0 ? date('Y-m-d H:i:s', time() + $minutes * 60) : null;
+        $ip = $this->clientIp();
+        $this->logLine('2FA: wrong code for ' . $this->who($record) . ' from ' . $ip);
         if ($minutes > 0) {
-            $this->di['logger']->warning(sprintf('2FA locked for %s #%d for %d minutes after %d invalid codes', $record['user_type'], $record['user_id'], $minutes, $failed));
+            $this->logLine(sprintf('2FA: %s locked for %d minutes after %d wrong codes from %s', $this->roleId($record), $minutes, $failed, $ip));
         }
 
         $this->di['db']->exec(
             'UPDATE `' . self::TABLE . '` SET failed_attempts = :f, locked_until = :l, updated_at = :now WHERE id = :id',
             ['f' => $failed, 'l' => $lockedUntil, 'now' => $this->now(), 'id' => $record['id']]
         );
+
+        return $minutes;
     }
 
-    /** Five failures lock for 15 minutes, ten for 30, fifteen and above for 60. The counter stays. */
+    /** Three failures lock for 15 minutes, ten for 30, fifteen and above for 60. The counter stays. */
     private function lockMinutes(int $failed): int
     {
         if ($failed >= 15) {
@@ -359,12 +365,21 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
         return 0;
     }
 
-    /** Counts a failed code against the existing core api_login window for this IP. */
+    /**
+     * Setup still spends one api_login token. A wrong login code must not:
+     * guest staff_login and client_login already spend one, and a second spend
+     * can throw the generic 429 before this module records its own lock.
+     */
     private function consumeIpLimit(): void
     {
         if (!isset($this->di['rate_limiter'])) {
             return;
         }
+        $this->di['rate_limiter']->consumeOrThrow('api_login', $this->clientIp());
+    }
+
+    private function clientIp(): string
+    {
         $ip = '0.0.0.0';
         if (isset($this->di['request']) && is_object($this->di['request']) && method_exists($this->di['request'], 'getClientIp')) {
             $ip = trim((string) $this->di['request']->getClientIp());
@@ -374,7 +389,51 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
         if ($ip === '') {
             $ip = '0.0.0.0';
         }
-        $this->di['rate_limiter']->consumeOrThrow('api_login', $ip);
+
+        return $ip;
+    }
+
+    private function logLine(string $message): void
+    {
+        if (isset($this->di['logger']) && is_object($this->di['logger']) && method_exists($this->di['logger'], 'info')) {
+            $this->di['logger']->info($message);
+        }
+    }
+
+    private function roleId(array $record): string
+    {
+        $id = (int) $record['user_id'];
+        if (($record['user_type'] ?? '') === self::TYPE_CLIENT) {
+            return 'client #' . $id;
+        }
+
+        return 'staff ' . $id;
+    }
+
+    private function who(array $record): string
+    {
+        if (($record['user_type'] ?? '') === self::TYPE_CLIENT) {
+            return $this->roleId($record);
+        }
+        $name = $this->staffName((int) $record['user_id']);
+        if ($name === '') {
+            return $this->roleId($record);
+        }
+
+        return $this->roleId($record) . ' (' . $name . ')';
+    }
+
+    private function staffName(int $id): string
+    {
+        if (!isset($this->di['db']) || !is_object($this->di['db']) || !method_exists($this->di['db'], 'getRow')) {
+            return '';
+        }
+        $row = $this->di['db']->getRow('SELECT name FROM admin WHERE id = :id', ['id' => $id]);
+        if (!is_array($row)) {
+            return '';
+        }
+
+        return trim(str_replace(["\r", "\n"], ' ', (string) ($row['name'] ?? '')));
     }
 
     /* ------------------------------------------------------------------

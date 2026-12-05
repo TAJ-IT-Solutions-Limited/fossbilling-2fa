@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2
+
+- Lock the account after 3 wrong codes, for 15 minutes, then 30, then 60. The third wrong code returns that message, in English or Arabic, with the wait time.
+- Do not spend another `api_login` token on a wrong login code. The login request already spends one, and a second spend was the generic 429.
+- Write an activity line for each wrong code, each lock, a reused step, and a used backup code. The line names the staff member or client and the IP. It never includes the code or the secret.
+
 ## 1.0.1
 
 - Register `manage_settings` so FOSSBilling 0.8.9 shows the settings page, and require the manage permission before settings are returned.

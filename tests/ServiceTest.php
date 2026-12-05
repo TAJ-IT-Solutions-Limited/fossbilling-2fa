@@ -62,7 +62,7 @@ final class ServiceTest extends TestCase
         $now = time();
         $step = intdiv($now, 30);
         $code = Totp::codeAt(self::SECRET, $step);
-        [$service, $db] = $this->pair();
+        [$service, $db, $log] = $this->pair();
         $db->row = $this->record($step, date('Y-m-d H:i:s', $now - 10));
         $service->getDi()['request'] = new FakeRequest($code);
 
@@ -72,8 +72,10 @@ final class ServiceTest extends TestCase
         } catch (InformationException $e) {
             $this->assertSame('This code was already used. Wait for the next code.', $e->getMessage());
         }
-        $this->assertCount(1, $db->execs);
-        $this->assertSame(1, $db->execs[0][1]['f']);
+        $this->assertSame([], $db->execs);
+        $this->assertCount(1, $log->lines);
+        $this->assertStringContainsString('2FA: reused code for staff 4', $log->lines[0]);
+        $this->assertStringNotContainsString($code, implode("\n", $log->lines));
     }
 
     public function testBackupCodeIsConsumed(): void
@@ -128,10 +130,10 @@ final class ServiceTest extends TestCase
     public function testLockEscalatesAndKeepsTheCounter(): void
     {
         $_SERVER['REMOTE_ADDR'] = '203.0.113.9';
-        [$service, $db, , , $limit] = $this->pair(false, true);
+        [$service, $db, $log, , $limit] = $this->pair(false, true);
 
-        $this->failTimes($service, 4);
-        $this->assertSame(5, $db->execs[0][1]['f']);
+        $this->failTimes($service, 2);
+        $this->assertSame(3, $db->execs[0][1]['f']);
         $this->assertEqualsWithDelta(time() + 15 * 60, strtotime((string) $db->execs[0][1]['l']), 5);
 
         $this->failTimes($service, 9);
@@ -141,19 +143,83 @@ final class ServiceTest extends TestCase
         $this->failTimes($service, 14);
         $this->assertSame(15, $db->execs[2][1]['f']);
         $this->assertEqualsWithDelta(time() + 60 * 60, strtotime((string) $db->execs[2][1]['l']), 5);
-        $this->assertSame(['api_login', '203.0.113.9'], $limit->calls[0]);
-        $this->assertCount(3, $limit->calls);
+        $this->assertSame([], $limit->calls);
+        $this->assertStringContainsString('locked for 15 minutes after 3 wrong codes', implode("\n", $log->lines));
+        $this->assertStringContainsString('locked for 30 minutes after 10 wrong codes', implode("\n", $log->lines));
+        $this->assertStringContainsString('locked for 60 minutes after 15 wrong codes', implode("\n", $log->lines));
     }
 
-    public function testIpLimitUsesTheRequestClientAddress(): void
+    public function testWrongCodeLogsTheRequestAddressAndDoesNotSpendApiLogin(): void
     {
         $_SERVER['REMOTE_ADDR'] = '10.0.0.8';
-        [$service, , , , $limit] = $this->pair(false, true);
+        [$service, , $log, , $limit] = $this->pair(false, true);
         $service->getDi()['request'] = new FakeRequest('000000', '198.51.100.20');
 
-        $this->failTimes($service, 1);
+        $this->failTimes($service, 0);
 
-        $this->assertSame(['api_login', '198.51.100.20'], $limit->calls[0]);
+        $this->assertSame([], $limit->calls);
+        $this->assertStringContainsString('from 198.51.100.20', $log->lines[0]);
+        $this->assertStringNotContainsString('000000', implode("\n", $log->lines));
+    }
+
+    public function testThreeWrongCodesReturnTheModuleLock(): void
+    {
+        [$service, $db, $log, , $limit] = $this->pair(false, true);
+        $db->names = [1 => "Simon Balol"];
+        $db->row = $this->record(1, null);
+        $db->row['user_id'] = 1;
+        $service->getDi()['request'] = new FakeRequest('000000', '203.0.113.9');
+
+        $seen = [];
+        foreach ([0, 1, 2] as $already) {
+            $db->row['failed_attempts'] = $already;
+            try {
+                $service->verifyLogin(Service::TYPE_ADMIN, 1);
+                $this->fail('A wrong code must be refused.');
+            } catch (InformationException $e) {
+                $seen[] = [$e->getCode(), $e->getMessage()];
+            }
+        }
+
+        $this->assertSame(Service::ERR_CODE_INVALID, $seen[0][0]);
+        $this->assertSame(Service::ERR_CODE_INVALID, $seen[1][0]);
+        $this->assertSame(Service::ERR_LOCKED, $seen[2][0]);
+        $this->assertSame('Too many wrong codes. Try again in 15 minutes.', $seen[2][1]);
+        $this->assertSame([], $limit->calls);
+        $text = implode("\n", $log->lines);
+        $this->assertSame(3, substr_count($text, '2FA: wrong code for staff 1 (Simon Balol) from 203.0.113.9'));
+        $this->assertStringContainsString('2FA: staff 1 locked for 15 minutes after 3 wrong codes from 203.0.113.9', $text);
+        $this->assertStringNotContainsString('000000', $text);
+    }
+
+    public function testClientWrongCodeAndBackupCodeAreLogged(): void
+    {
+        [$service, $db, $log] = $this->pair();
+        $record = $this->record(1, null);
+        $record['user_type'] = 'client';
+        $record['user_id'] = 12;
+        $record['backup_codes'] = json_encode([password_hash('ABCDEFGHJK', PASSWORD_DEFAULT)]);
+        $db->row = $record;
+        $service->getDi()['request'] = new FakeRequest('000000', '203.0.113.9');
+
+        try {
+            $service->verifyLogin(Service::TYPE_CLIENT, 12);
+            $this->fail('A wrong code must be refused.');
+        } catch (InformationException $e) {
+            $this->assertSame(Service::ERR_CODE_INVALID, $e->getCode());
+        }
+        $this->assertStringContainsString('2FA: wrong code for client #12 from 203.0.113.9', implode("\n", $log->lines));
+
+        $this->assertTrue($service->checkCode($record, 'ABCDEFGHJK'));
+        $this->assertStringContainsString('2FA: backup code used by client #12; 0 left', implode("\n", $log->lines));
+        $this->assertStringNotContainsString('ABCDEFGHJK', implode("\n", $log->lines));
+    }
+
+    public function testArabicCatalogueHasTheLockMessage(): void
+    {
+        $po = (string) file_get_contents(dirname(__DIR__) . '/docs/locale/ar_SA.po');
+        $this->assertStringContainsString('msgid "Too many wrong codes. Try again in :min minutes."', $po);
+        $this->assertMatchesRegularExpression('/msgstr "[^"]*:min[^"]*"/', $po);
     }
 
     public function testUnenrolledAdminIsRefusedExceptSetupProfileAndLogout(): void
@@ -275,8 +341,16 @@ final class FakeDb
         return $this->affected;
     }
 
+    public array $names = [];
+
     public function getRow(string $sql, array $params = []): mixed
     {
+        if (str_starts_with($sql, 'SELECT name FROM admin')) {
+            $id = (int) ($params['id'] ?? 0);
+
+            return isset($this->names[$id]) ? ['name' => $this->names[$id]] : null;
+        }
+
         return $this->row;
     }
 }
