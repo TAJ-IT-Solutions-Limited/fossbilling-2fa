@@ -205,6 +205,7 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
 
     public function verifyLogin(string $type, int $userId): void
     {
+        $this->applyPageLocale();
         $record = $this->getRecord($type, $userId);
         if (!$record || !(int) $record['enabled']) {
             return; // 2FA not enabled for this account
@@ -376,6 +377,55 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
             return;
         }
         $this->di['rate_limiter']->consumeOrThrow('api_login', $this->clientIp());
+    }
+
+    /**
+     * The login page is translated from the cookie or Accept-Language.
+     * The guest login POST is a separate request, and its detected locale can
+     * stay the default while that page is already Arabic. The form sends the
+     * page locale so this exception is translated in the same language.
+     */
+    private function applyPageLocale(): void
+    {
+        $locale = $this->submittedLocale();
+        if (preg_match('/^[a-z]{2}_[A-Z]{2}$/', $locale) !== 1) {
+            return;
+        }
+        if (class_exists(\FOSSBilling\i18n::class) && !in_array($locale, \FOSSBilling\i18n::getLocales(), true)) {
+            return;
+        }
+        if (!isset($this->di['translate']) || !is_callable($this->di['translate'])) {
+            return;
+        }
+        $translator = ($this->di['translate'])();
+        if (!is_object($translator) || !method_exists($translator, 'setLocale') || !method_exists($translator, 'setup')) {
+            return;
+        }
+        $translator->setLocale($locale);
+        $translator->setup();
+    }
+
+    private function submittedLocale(): string
+    {
+        if (!isset($this->di['request']) || !is_object($this->di['request'])) {
+            return '';
+        }
+        $request = $this->di['request'];
+        $value = null;
+        if (isset($request->request) && is_object($request->request) && method_exists($request->request, 'get')) {
+            $value = $request->request->get('tajhost2fa_locale');
+        }
+        if (!is_string($value) || $value === '') {
+            $content = method_exists($request, 'getContent') ? $request->getContent() : '';
+            if (is_string($content) && $content !== '') {
+                $json = json_decode($content, true);
+                if (is_array($json) && isset($json['tajhost2fa_locale']) && is_scalar($json['tajhost2fa_locale'])) {
+                    $value = (string) $json['tajhost2fa_locale'];
+                }
+            }
+        }
+
+        return is_string($value) ? trim($value) : '';
     }
 
     private function clientIp(): string
@@ -626,8 +676,8 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
             $this->di['mod_service']('email')->sendMail(
                 $to,
                 $from,
-                'Two-factor authentication was reset',
-                'A staff member reset two-factor authentication on your account. Set it up again before the next sign-in. أعاد أحد الموظفين ضبط التحقق بخطوتين. أعد إعداده قبل تسجيل الدخول التالي.',
+                __trans('Two-factor authentication was reset'),
+                __trans('A staff member reset two-factor authentication on your account. Set it up again before the next sign-in.'),
                 null,
                 null,
                 $type === self::TYPE_CLIENT ? $userId : null,

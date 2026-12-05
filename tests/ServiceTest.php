@@ -215,6 +215,42 @@ final class ServiceTest extends TestCase
         $this->assertStringNotContainsString('ABCDEFGHJK', implode("\n", $log->lines));
     }
 
+    public function testWrongCodeUsesThePageLocale(): void
+    {
+        [$service, $db] = $this->pair();
+        $db->row = $this->record(1, null);
+        $calls = new stdClass();
+        $calls->locale = '';
+        $calls->setup = false;
+        $service->getDi()['translate'] = static function () use ($calls): object {
+            return new class($calls) {
+                public function __construct(private object $calls)
+                {
+                }
+
+                public function setLocale(string $locale): void
+                {
+                    $this->calls->locale = $locale;
+                }
+
+                public function setup(): void
+                {
+                    $this->calls->setup = true;
+                }
+            };
+        };
+        $service->getDi()['request'] = new FakeRequest('000000', '203.0.113.9', 'ar_SA');
+
+        try {
+            $service->verifyLogin(Service::TYPE_ADMIN, 4);
+            $this->fail('A wrong code must be refused.');
+        } catch (InformationException) {
+        }
+
+        $this->assertSame('ar_SA', $calls->locale);
+        $this->assertTrue($calls->setup);
+    }
+
     public function testArabicCatalogueHasTheLockMessage(): void
     {
         $po = (string) file_get_contents(dirname(__DIR__) . '/docs/locale/ar_SA.po');
@@ -391,16 +427,21 @@ final class FakeRequest
 {
     public object $request;
 
-    public function __construct(private string $code, private string $ip = '203.0.113.9')
+    public function __construct(private string $code, private string $ip = '203.0.113.9', private string $locale = '')
     {
         $code = $this->code;
-        $this->request = new class($code) {
-            public function __construct(private string $code)
+        $locale = $this->locale;
+        $this->request = new class($code, $locale) {
+            public function __construct(private string $code, private string $locale)
             {
             }
 
             public function get(string $key): string
             {
+                if ($key === 'tajhost2fa_locale') {
+                    return $this->locale;
+                }
+
                 return $this->code;
             }
         };
