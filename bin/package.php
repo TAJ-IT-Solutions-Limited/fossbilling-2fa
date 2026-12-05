@@ -66,6 +66,17 @@ foreach (array_keys($files) as $name) {
     echo $name . PHP_EOL;
 }
 
+function package_repo_only(string $name): bool
+{
+    foreach (['.github/', '.gitignore', '.gitattributes', 'tests/', 'phpunit.xml', 'phpunit.xml.dist', 'composer.json', 'composer.lock', 'bin/', 'docs/'] as $prefix) {
+        if ($name === $prefix || str_starts_with($name, $prefix)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 function directory_lf(string $bytes): string
 {
     $text = str_replace("\r\n", "\n", $bytes);
@@ -113,7 +124,7 @@ function directory_assert_package(string $zipPath, array $files): void
     }
     $top = [];
     foreach ($files as $name => $data) {
-        if (str_contains($name, '\\') || str_starts_with($name, 'src/') || str_contains($data, "\r")) {
+        if (str_contains($name, '\\') || str_starts_with($name, 'src/') || str_contains($data, "\r") || package_repo_only($name)) {
             fwrite(STDERR, "bad entry $name\n");
             exit(1);
         }
