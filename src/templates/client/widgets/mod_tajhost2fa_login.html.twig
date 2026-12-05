@@ -12,8 +12,7 @@
     var ACTION = 'client/login';
     var PAGE = {
         invalid: {{ 'Invalid two-factor authentication code.'|trans|json_encode|raw }},
-        reused: {{ 'This code was already used. Wait for the next code.'|trans|json_encode|raw }},
-        locked: {{ 'Too many wrong codes. Try again in :min minutes.'|trans|json_encode|raw }}
+        reused: {{ 'This code was already used. Wait for the next code.'|trans|json_encode|raw }}
     };
     var LOCALE = {{ guest.system_locale|default('')|json_encode|raw }};
     function show(text) {
@@ -45,8 +44,7 @@
                 if (m) { reveal(); }
                 if (m && m[1] === '2001') { return; }
                 if ((m && m[1] === '2003') || text.indexOf('Too many wrong codes') !== -1) {
-                    var minutes = text.match(/(\d+)/);
-                    return original(show(PAGE.locked.split(':min').join(minutes ? minutes[1] : '')), type);
+                    return original(show(text.replace(/\s*\(2003\)\s*$/, '')), type);
                 }
                 if (text.indexOf('already used') !== -1 || text.indexOf(PAGE.reused) !== -1) { return original(show(PAGE.reused), type); }
                 if (m && m[1] === '2002') { return original(show(PAGE.invalid), type); }

@@ -12,6 +12,11 @@ final class ServiceTest extends TestCase
 {
     private const SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
 
+    protected function setUp(): void
+    {
+        $GLOBALS['tajhost2fa_locale'] = 'en_US';
+    }
+
     public function testManageSettingsIsRegistered(): void
     {
         $permissions = (new Service())->getModulePermissions();
@@ -275,6 +280,7 @@ final class ServiceTest extends TestCase
                 public function setLocale(string $locale): void
                 {
                     $this->calls->locale = $locale;
+                    $GLOBALS['tajhost2fa_locale'] = $locale;
                 }
 
                 public function setup(): void
@@ -295,11 +301,65 @@ final class ServiceTest extends TestCase
         $this->assertTrue($calls->setup);
     }
 
+    public function testLockSentenceUsesEnglishAndArabicPlurals(): void
+    {
+        [$service, $db] = $this->pair();
+        $service->getDi()['translate'] = static function (): object {
+            return new class {
+                public function setLocale(string $locale): void
+                {
+                    $GLOBALS['tajhost2fa_locale'] = $locale;
+                }
+
+                public function setup(): void
+                {
+                }
+            };
+        };
+        $prefix = 'أدخلت رمزاً خاطئاً عدة مرات. تم إيقاف تسجيل الدخول مؤقتاً، حاول مجدداً بعد ';
+        $arabic = [
+            1 => $prefix . 'دقيقة واحدة.',
+            2 => $prefix . 'دقيقتين.',
+            3 => $prefix . '3 دقائق.',
+            4 => $prefix . '4 دقائق.',
+            10 => $prefix . '10 دقائق.',
+            11 => $prefix . '11 دقيقة.',
+            15 => $prefix . '15 دقيقة.',
+            30 => $prefix . '30 دقيقة.',
+            60 => $prefix . '60 دقيقة.',
+        ];
+        foreach ($arabic as $minutes => $expected) {
+            $this->assertSame($expected, $this->lockedMessage($service, $db, $minutes, 'ar_SA'), (string) $minutes);
+        }
+        $GLOBALS['tajhost2fa_locale'] = 'en_US';
+        $this->assertSame(
+            'Too many wrong codes. Try again in 1 minute.',
+            $this->lockedMessage($service, $db, 1, '')
+        );
+        $this->assertSame(
+            'Too many wrong codes. Try again in 15 minutes.',
+            $this->lockedMessage($service, $db, 15, '')
+        );
+    }
+
+    private function lockedMessage(Service $service, FakeDb $db, int $minutes, string $locale): string
+    {
+        $db->row = $this->record(1, null);
+        $db->row['locked_until'] = date('Y-m-d H:i:s', time() + $minutes * 60 - 5);
+        $service->getDi()['request'] = new FakeRequest('', '203.0.113.9', $locale);
+        try {
+            $service->verifyLogin(Service::TYPE_ADMIN, 4);
+        } catch (InformationException $e) {
+            return $e->getMessage();
+        }
+        $this->fail('A current lock must be refused.');
+    }
+
     public function testArabicCatalogueHasTheLockMessage(): void
     {
         $po = (string) file_get_contents(dirname(__DIR__) . '/docs/locale/ar_SA.po');
-        $this->assertStringContainsString('msgid "Too many wrong codes. Try again in :min minutes."', $po);
-        $this->assertMatchesRegularExpression('/msgstr "[^"]*:min[^"]*"/', $po);
+        $this->assertStringContainsString('msgid_plural "Too many wrong codes. Try again in :min minutes."', $po);
+        $this->assertStringContainsString('msgstr[3] "أدخلت رمزاً خاطئاً عدة مرات. تم إيقاف تسجيل الدخول مؤقتاً، حاول مجدداً بعد :min دقائق."', $po);
     }
 
     public function testUnenrolledAdminIsRefusedExceptSetupProfileAndLogout(): void

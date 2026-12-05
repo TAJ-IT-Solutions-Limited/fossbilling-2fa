@@ -3,6 +3,7 @@ msgstr ""
 "Language: ar_SA\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5;\n"
 
 msgid "2FA"
 msgstr "التحقق بخطوتين"
@@ -38,7 +39,7 @@ msgid "Cannot scan? Enter this key manually:"
 msgstr "لا يمكنك المسح؟ أدخل هذا المفتاح يدوياً:"
 
 msgid "Clients can turn on 2FA from their dashboard. Turning this off stops asking clients for codes."
-msgstr "يمكن للعملاء تفعيل التحقق بخطوتين من لوحة التحكم. إيقاف هذا الخيار يلغي طلب الرمز من العملاء."
+msgstr "يمكن للعملاء تفعيل التحقق بخطوتين من لوحة التحكم. عند إيقاف هذا الخيار لا يُطلب منهم رمز."
 
 msgid "Clients with 2FA"
 msgstr "العملاء الذين فعّلوا التحقق بخطوتين"
@@ -50,7 +51,7 @@ msgid "Configuration Updated"
 msgstr "تم تحديث الإعدادات"
 
 msgid "Copied to clipboard"
-msgstr "تم النسخ"
+msgstr "نُسخ إلى الحافظة"
 
 msgid "Copy"
 msgstr "نسخ"
@@ -128,7 +129,7 @@ msgid "No clients have enabled 2FA yet."
 msgstr "لم يفعّل أي عميل التحقق بخطوتين بعد."
 
 msgid "Not set up"
-msgstr "غير مُعد"
+msgstr "لم يُفعَّل"
 
 msgid "Open your authenticator app and enter the current code."
 msgstr "افتح تطبيق المصادقة وأدخل الرمز الحالي."
@@ -140,7 +141,7 @@ msgid "Protect your account"
 msgstr "احمِ حسابك"
 
 msgid "Protect your staff login with an authenticator app."
-msgstr "احمِ دخول الموظفين بتطبيق مصادقة."
+msgstr "احمِ تسجيل دخولك بتطبيق مصادقة."
 
 msgid "Remove 2FA from this client?"
 msgstr "إزالة التحقق بخطوتين من هذا العميل؟"
@@ -173,7 +174,7 @@ msgid "Set up 2FA"
 msgstr "إعداد التحقق بخطوتين"
 
 msgid "Set up two-factor authentication before using the admin API."
-msgstr "أعد التحقق بخطوتين قبل استخدام واجهة الإدارة."
+msgstr "فعّل التحقق بخطوتين قبل استخدام واجهة الإدارة."
 
 msgid "Settings"
 msgstr "الإعدادات"
@@ -193,8 +194,14 @@ msgstr "الرمز غير صحيح. تحقق من وقت هاتفك ثم أعد 
 msgid "This code was already used. Wait for the next code."
 msgstr "استُخدم هذا الرمز من قبل. انتظر الرمز التالي."
 
-msgid "Too many wrong codes. Try again in :min minutes."
-msgstr "رموز خاطئة كثيرة. أعد المحاولة بعد :min دقيقة."
+msgid "Too many wrong codes. Try again in :min minute."
+msgid_plural "Too many wrong codes. Try again in :min minutes."
+msgstr[0] "أدخلت رمزاً خاطئاً عدة مرات. تم إيقاف تسجيل الدخول مؤقتاً، حاول مجدداً بعد أقل من دقيقة."
+msgstr[1] "أدخلت رمزاً خاطئاً عدة مرات. تم إيقاف تسجيل الدخول مؤقتاً، حاول مجدداً بعد دقيقة واحدة."
+msgstr[2] "أدخلت رمزاً خاطئاً عدة مرات. تم إيقاف تسجيل الدخول مؤقتاً، حاول مجدداً بعد دقيقتين."
+msgstr[3] "أدخلت رمزاً خاطئاً عدة مرات. تم إيقاف تسجيل الدخول مؤقتاً، حاول مجدداً بعد :min دقائق."
+msgstr[4] "أدخلت رمزاً خاطئاً عدة مرات. تم إيقاف تسجيل الدخول مؤقتاً، حاول مجدداً بعد :min دقيقة."
+msgstr[5] "أدخلت رمزاً خاطئاً عدة مرات. تم إيقاف تسجيل الدخول مؤقتاً، حاول مجدداً بعد :min دقيقة."
 
 msgid "Turn off two-factor authentication"
 msgstr "إيقاف التحقق بخطوتين"
@@ -212,7 +219,7 @@ msgid "Two-factor authentication backup codes (each code works once)"
 msgstr "رموز التحقق بخطوتين الاحتياطية (كل رمز يعمل مرة واحدة)"
 
 msgid "Two-factor authentication by"
-msgstr "التحقق بخطوتين من"
+msgstr "التحقق بخطوتين بواسطة"
 
 msgid "Two-factor authentication code"
 msgstr "رمز التحقق بخطوتين"
@@ -260,7 +267,7 @@ msgid "You are running out of 2FA backup codes."
 msgstr "أوشكت رموزك الاحتياطية على النفاد."
 
 msgid "You cannot reset two-factor authentication for a higher-rank or super administrator."
-msgstr "لا يمكنك إعادة ضبط التحقق بخطوتين لموظف أعلى رتبة أو لمسؤول أعلى."
+msgstr "لا يمكنك إعادة ضبط التحقق بخطوتين لمن هو أعلى منك رتبة أو لمدير عام."
 
 msgid "You cannot reset your own two-factor authentication."
 msgstr "لا يمكنك إعادة ضبط التحقق بخطوتين لحسابك."

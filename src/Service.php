@@ -234,7 +234,7 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
 
         $minutes = $this->registerFailure($record);
         if ($minutes > 0) {
-            throw new InformationException('Too many wrong codes. Try again in :min minutes.', [':min' => $minutes], self::ERR_LOCKED);
+            throw new InformationException($this->lockMessage($minutes), null, self::ERR_LOCKED);
         }
 
         throw new InformationException('Invalid two-factor authentication code.', null, self::ERR_CODE_INVALID);
@@ -327,7 +327,7 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
         if (!empty($record['locked_until']) && strtotime((string) $record['locked_until']) > time()) {
             $minutes = (int) ceil((strtotime((string) $record['locked_until']) - time()) / 60);
 
-            throw new InformationException('Too many wrong codes. Try again in :min minutes.', [':min' => $minutes], self::ERR_LOCKED);
+            throw new InformationException($this->lockMessage($minutes), null, self::ERR_LOCKED);
         }
     }
 
@@ -348,6 +348,24 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
         );
 
         return $minutes;
+    }
+
+    /**
+     * FOSSBilling 0.8.9 Box_Translate::__pluralTrans, which calls _ngettext.
+     * A remaining lock is at least one minute, so the zero form is not shown.
+     */
+    private function lockMessage(int $minutes): string
+    {
+        if ($minutes < 1) {
+            $minutes = 1;
+        }
+
+        return __pluralTrans(
+            'Too many wrong codes. Try again in :min minute.',
+            'Too many wrong codes. Try again in :min minutes.',
+            $minutes,
+            [':min' => $minutes]
+        );
     }
 
     /**
