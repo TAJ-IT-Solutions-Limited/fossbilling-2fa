@@ -15,6 +15,13 @@
         reused: {{ 'This code was already used. Wait for the next code.'|trans|json_encode|raw }},
         locked: {{ 'Too many wrong codes. Try again in :min minutes.'|trans|json_encode|raw }}
     };
+    var LOCALE = {{ guest.system_locale|default('')|json_encode|raw }};
+    function show(text) {
+        if (/^(ar|fa|he|ur)_/i.test(LOCALE)) {
+            return '\u202B' + text + '\u202C';
+        }
+        return text;
+    }
     function init() {
         var box = document.getElementById('tajhost2fa-login');
         var form = document.querySelector('form[action*="' + ACTION + '"]');
@@ -37,13 +44,13 @@
                 var m = text.match(/\((200[123])\)\s*$/);
                 if (m) { reveal(); }
                 if (m && m[1] === '2001') { return; }
-                if (m && m[1] === '2003' || text.indexOf('Too many wrong codes') !== -1) {
+                if ((m && m[1] === '2003') || text.indexOf('Too many wrong codes') !== -1) {
                     var minutes = text.match(/(\d+)/);
-                    return original(PAGE.locked.split(':min').join(minutes ? minutes[1] : ''), type);
+                    return original(show(PAGE.locked.split(':min').join(minutes ? minutes[1] : '')), type);
                 }
-                if (text.indexOf('already used') !== -1) { return original(PAGE.reused, type); }
-                if (m && m[1] === '2002') { return original(PAGE.invalid, type); }
-                return original(message, type);
+                if (text.indexOf('already used') !== -1 || text.indexOf(PAGE.reused) !== -1) { return original(show(PAGE.reused), type); }
+                if (m && m[1] === '2002') { return original(show(PAGE.invalid), type); }
+                return original(show(text.replace(/\s*\(200[123]\)\s*$/, '')), type);
             };
             ui.__tajhost2fa = true;
         }

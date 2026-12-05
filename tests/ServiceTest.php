@@ -149,6 +149,50 @@ final class ServiceTest extends TestCase
         $this->assertStringContainsString('locked for 60 minutes after 15 wrong codes', implode("\n", $log->lines));
     }
 
+    public function testEveryThirdFailureLocksAndASuccessStartsAgain(): void
+    {
+        [$service, $db, $log] = $this->pair();
+        $minutes = [
+            3 => 15, 6 => 15, 9 => 15,
+            10 => 30, 12 => 30,
+            15 => 60, 18 => 60, 21 => 60,
+        ];
+        for ($n = 1; $n <= 21; $n++) {
+            $db->execs = [];
+            $this->failTimes($service, $n - 1);
+            $saved = $db->execs[0][1];
+            $this->assertSame($n, $saved['f'], 'failure ' . $n);
+            if (isset($minutes[$n])) {
+                $this->assertEqualsWithDelta(time() + $minutes[$n] * 60, strtotime((string) $saved['l']), 5, 'failure ' . $n);
+            } else {
+                $this->assertNull($saved['l'], 'failure ' . $n . ' must not lock');
+            }
+        }
+        $text = implode("\n", $log->lines);
+        $this->assertSame(21, substr_count($text, '2FA: wrong code for staff 8'));
+        $this->assertSame(8, substr_count($text, 'locked for'));
+
+        $now = time();
+        $step = intdiv($now, 30);
+        $code = Totp::codeAt(self::SECRET, $step);
+        $db->execs = [];
+        $record = $this->record($step - 2, date('Y-m-d H:i:s', $now - 120));
+        $record['failed_attempts'] = 5;
+        $this->assertTrue($service->checkCode($record, $code));
+        $this->assertStringContainsString('failed_attempts = 0', $db->execs[0][0]);
+
+        $db->execs = [];
+        $this->failTimes($service, 0);
+        $this->assertNull($db->execs[0][1]['l']);
+        $db->execs = [];
+        $this->failTimes($service, 1);
+        $this->assertNull($db->execs[0][1]['l']);
+        $db->execs = [];
+        $this->failTimes($service, 2);
+        $this->assertSame(3, $db->execs[0][1]['f']);
+        $this->assertEqualsWithDelta(time() + 15 * 60, strtotime((string) $db->execs[0][1]['l']), 5);
+    }
+
     public function testWrongCodeLogsTheRequestAddressAndDoesNotSpendApiLogin(): void
     {
         $_SERVER['REMOTE_ADDR'] = '10.0.0.8';

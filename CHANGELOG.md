@@ -2,7 +2,8 @@
 
 ## 1.0.2
 
-- Lock the account after 3 wrong codes, for 15 minutes, then 30, then 60. The third wrong code returns that message, in English or Arabic, with the wait time.
+- Lock on every third wrong code, and also on the 10th. Failures 3, 6 and 9 lock for 15 minutes, 10 and 12 for 30, and 15, 18 and 21 for 60. A failure in between only says the code is invalid. A successful code still clears the counter.
+- An Arabic, Persian, Hebrew or Urdu login toast is wrapped in U+202B and U+202C. The core toast uses textContent, so it cannot take dir.
 - Do not spend another `api_login` token on a wrong login code. The login request already spends one, and a second spend was the generic 429.
 - Write an activity line for each wrong code, each lock, a reused step, and a used backup code. The line names the staff member or client and the IP. It never includes the code or the secret.
 

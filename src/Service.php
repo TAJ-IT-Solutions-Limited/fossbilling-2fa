@@ -350,20 +350,24 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
         return $minutes;
     }
 
-    /** Three failures lock for 15 minutes, ten for 30, fifteen and above for 60. The counter stays. */
+    /**
+     * Lock on every third failure, and also on the 10th. The counter stays.
+     * Below 10 the lock is 15 minutes, 10 to 14 is 30, and 15 and above is 60.
+     */
     private function lockMinutes(int $failed): int
     {
+        $locks = ($failed >= 3 && $failed % 3 === 0) || $failed === 10;
+        if (!$locks) {
+            return 0;
+        }
         if ($failed >= 15) {
             return 60;
         }
         if ($failed >= 10) {
             return 30;
         }
-        if ($failed >= self::MAX_FAILED_ATTEMPTS) {
-            return self::LOCK_MINUTES;
-        }
 
-        return 0;
+        return self::LOCK_MINUTES;
     }
 
     /**
