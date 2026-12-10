@@ -134,6 +134,9 @@ msgstr "لم يُفعَّل"
 msgid "Open your authenticator app and enter the current code."
 msgstr "افتح تطبيق المصادقة وأدخل الرمز الحالي."
 
+msgid "If two-factor authentication is not enabled on your account, leave this field empty."
+msgstr "إذا لم يكن التحقق بخطوتين مفعّلاً على حسابك، اترك هذا الحقل فارغاً."
+
 msgid "Profile"
 msgstr "الملف الشخصي"
 

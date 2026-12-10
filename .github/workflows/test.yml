@@ -23,4 +23,6 @@ jobs:
       - name: Package excludes repo-only files
         run: php tests/package.php
       - run: composer update --no-interaction --prefer-dist
+      - name: One-POST login behaviour
+        run: php tests/tajhost2fa-one-post.php
       - run: vendor/bin/phpunit
