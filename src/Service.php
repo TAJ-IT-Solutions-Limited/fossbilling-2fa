@@ -105,6 +105,44 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
      * Widgets (login form field, enforcement banner, dashboard card)
      * ------------------------------------------------------------------ */
 
+    /**
+     * Show the 2FA code field on login from the first paint (one POST), not only after error 2001.
+     */
+    public function loginFormShowsCodeField(string $type): bool
+    {
+        if ($type === self::TYPE_ADMIN) {
+            $settings = $this->getSettings();
+            if ($settings['enforce_admin']) {
+                return true;
+            }
+
+            return $this->countEnabledUsers($type) > 0;
+        }
+        if ($type === self::TYPE_CLIENT) {
+            if (!$this->getSettings()['allow_clients']) {
+                return false;
+            }
+
+            return $this->countEnabledUsers($type) > 0;
+        }
+
+        return false;
+    }
+
+    private function countEnabledUsers(string $type): int
+    {
+        if (!isset($this->di['db']) || !is_object($this->di['db'])) {
+            return 0;
+        }
+
+        $row = $this->di['db']->getRow(
+            'SELECT COUNT(*) AS c FROM `' . self::TABLE . '` WHERE user_type = :t AND enabled = 1',
+            ['t' => $type]
+        );
+
+        return (int) ($row['c'] ?? 0);
+    }
+
     public function getWidgets(): array
     {
         return [
@@ -208,11 +246,15 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
         $this->applyPageLocale();
         $record = $this->getRecord($type, $userId);
         if (!$record || !(int) $record['enabled']) {
+            $this->resetApiLoginRateLimitForCurrentIp();
+
             return; // 2FA not enabled for this account
         }
 
         if ($type === self::TYPE_CLIENT && !$this->getSettings()['allow_clients']) {
             // Client 2FA switched off globally: do not lock existing users out.
+            $this->resetApiLoginRateLimitForCurrentIp();
+
             return;
         }
 
@@ -225,6 +267,8 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
 
         try {
             if ($this->checkCode($record, $code)) {
+                $this->resetApiLoginRateLimitForCurrentIp();
+
                 return;
             }
         } catch (InformationException $error) {
@@ -399,6 +443,20 @@ class Service implements InjectionAwareInterface, WidgetProviderInterface
             return;
         }
         $this->di['rate_limiter']->consumeOrThrow('api_login', $this->clientIp());
+    }
+
+    /**
+     * Successful password verification (with or without 2FA) should not leave probe consumes on api_login.
+     */
+    public function resetApiLoginRateLimitForCurrentIp(): void
+    {
+        if (!isset($this->di['rate_limiter']) || !is_object($this->di['rate_limiter'])) {
+            return;
+        }
+        if (!method_exists($this->di['rate_limiter'], 'resetIp')) {
+            return;
+        }
+        $this->di['rate_limiter']->resetIp($this->clientIp(), 'api_login');
     }
 
     /**

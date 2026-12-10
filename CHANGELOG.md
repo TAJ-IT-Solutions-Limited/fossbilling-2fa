@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3
+
+- Staff and client login show the two-factor code field on first load when 2FA is in use, so a normal sign-in is one `staff/login` / `client/login` POST (password + code).
+- After a successful password check (with or without 2FA), reset the core `api_login` rate limiter for the client IP so the legacy two-step probe flow does not accumulate hourly tokens.
+- Guest API `login_show_code` for login widgets; optional help text for accounts without 2FA.
+- Error `2001` reveal path kept for cached login pages.
+
 ## 1.0.2
 
 - Lock on every third wrong code, and also on the 10th. Failures 3, 6 and 9 lock for 15 minutes, 10 and 12 for 30, and 15, 18 and 21 for 60. A failure in between only says the code is invalid. A successful code still clears the counter.

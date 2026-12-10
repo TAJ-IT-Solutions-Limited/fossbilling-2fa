@@ -6,7 +6,7 @@ use PHPUnit\Framework\TestCase;
 
 final class LoginWidgetTest extends TestCase
 {
-    public function testTheCodeFieldStaysHiddenUntilTheModuleAsks(): void
+    public function testLoginWidgetsExposeOnePostFieldWhenModuleSaysSo(): void
     {
         $root = dirname(__DIR__);
         $widgets = [
@@ -15,15 +15,16 @@ final class LoginWidgetTest extends TestCase
         ];
         foreach ($widgets as $action => $path) {
             $source = (string) file_get_contents($path);
-            $this->assertStringNotContainsString('tajhost2fa-show', $source);
+            $this->assertStringContainsString('tajhost2fa_login_show_code', $source);
+            $this->assertStringContainsString('tfa_login.visible', $source);
+            $this->assertStringContainsString('var VISIBLE =', $source);
             $this->assertStringNotContainsString('I have a 2FA code', $source);
             $this->assertStringNotContainsString('لدي رمز تحقق', $source);
-            $this->assertStringContainsString('style="display:none"', $source);
+            $this->assertStringContainsString('tajhost2fa-optional', $source);
             $this->assertStringContainsString('dir="ltr"', $source);
             $this->assertStringContainsString("var ACTION = '" . $action . "';", $source);
             $this->assertMatchesRegularExpression('/if \(m\) \{ reveal\(\); \}/', $source);
-            $this->assertDoesNotMatchRegularExpression('/if \(isError\)/', $source);
-            $this->assertStringContainsString('input.focus()', $source);
+            $this->assertStringContainsString('if (VISIBLE)', $source);
             $this->assertStringContainsString('\\u202B', $source);
             $this->assertStringContainsString('\\u202C', $source);
             $this->assertStringContainsString('ar|fa|he|ur', $source);
