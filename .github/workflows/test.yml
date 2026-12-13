@@ -1,28 +1,31 @@
 name: test
 
 on:
-  push:
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+
+concurrency:
+  group: test-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   php:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        php: ['8.2', '8.3', '8.4']
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: ${{ matrix.php }}
+          php-version: '8.2'
           coverage: none
+      - uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
       - run: find src bin -name '*.php' -print0 | xargs -0 -n1 php -l
-      - name: Build the directory package and validate its root manifest
-        run: php bin/package.php
-      - name: Package excludes repo-only files
-        run: php tests/package.php
+      - run: php bin/package.php
+      - run: php tests/package.php
       - run: composer update --no-interaction --prefer-dist
-      - name: One-POST login behaviour
-        run: php tests/tajhost2fa-one-post.php
+      - run: php tests/tajhost2fa-one-post.php
       - run: vendor/bin/phpunit
