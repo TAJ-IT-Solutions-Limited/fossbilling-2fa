@@ -24,8 +24,8 @@ Built and maintained by [TAJHOST](https://tajhost.com), the web hosting and IT s
 
 ## Requirements
 
-- FOSSBilling **0.8.x only, not 2.x yet.** The minimum is **0.8.3** because the login field uses the widget system. The extension directory does not accept a maximum version, so the ceiling is this document, not `manifest.json`.
-- PHP 8.2 or newer.
+- FOSSBilling **0.8.9 or newer within 0.8.x** (tested on 0.8.9; not 2.x yet). The extension directory does not accept a maximum version, so the ceiling is this document, not `manifest.json`.
+- PHP 8.3 or newer, which FOSSBilling 0.8.9 itself requires.
 - The directory package includes `icon.svg` at the module root: a shield, a lock, and six bars, in gold `#B8902C` on dark. The grey file under `src/assets/` stays out of the archive.
 
 ## Installation
@@ -38,7 +38,7 @@ Built and maintained by [TAJHOST](https://tajhost.com), the web hosting and IT s
 
 ### Manually
 
-1. Build `dist/tajhost2fa-<version>.zip` with `php bin/package.php`, or use that archive from a future release. The archive has no wrapping folder and no `src/` prefix. It stays under 5 MiB.
+1. Download `tajhost2fa-1.0.4.zip` (or the latest `tajhost2fa-<version>.zip`) from the [Releases](https://github.com/TAJ-IT-Solutions-Limited/fossbilling-2fa/releases) page or the FOSSBilling extensions directory, or build it with `php bin/package.php`. The archive has no wrapping folder and no `src/` prefix. It stays under 5 MiB.
 2. Extract it to `modules/Tajhost2fa/` in your FOSSBilling installation. `manifest.json` and `icon.svg` must end up at `modules/Tajhost2fa/manifest.json` and `modules/Tajhost2fa/icon.svg`.
 3. In the admin panel, go to **Extensions → Tajhost2fa → Activate**.
 
@@ -103,6 +103,16 @@ Go to **System → Two-Factor Authentication**. The page is also linked as the m
 
 - **Login history.** FOSSBilling's login history is written when the password is verified. A login attempt that fails the 2FA step can therefore still appear in *Activity → Login history*.
 - **Custom themes.** A theme that removes the `admin.staff.login.form.after` or `client.page.login.form.after` widget slots from its login templates also removes the code field. Custom login forms can instead add an input named `tajhost2fa_code`.
+
+## Changelog
+
+The full history is in [CHANGELOG.md](CHANGELOG.md).
+
+- **1.0.4:** documentation and package metadata only. Requirements are FOSSBilling 0.8.9 and PHP 8.3. No code change.
+- **1.0.3:** the code field is shown on the first load when 2FA is in use, so a normal sign-in is one request. A successful password check resets FOSSBilling's login rate limiter for that IP.
+- **1.0.2:** escalating locks (every third wrong code: 15, 30, then 60 minutes), Arabic plural forms in the lock message, and an activity line for each wrong code, lock, reused step and backup code.
+- **1.0.1:** settings page permission for FOSSBilling 0.8.9, replayed codes refused, a staff member cannot reset their own 2FA, and the directory package layout.
+- **1.0.0:** first release.
 
 ## About TAJHOST
 

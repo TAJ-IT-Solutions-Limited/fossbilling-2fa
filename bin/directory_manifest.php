@@ -44,7 +44,7 @@ function directory_manifest_from_repo(array $repo): array
         'license' => $license,
         'requires' => [
             'fossbilling' => '>=' . $minimum,
-            'php' => '>=8.2',
+            'php' => '>=8.3',
         ],
     ];
     $homepage = (string) ($repo['homepage_url'] ?? '');

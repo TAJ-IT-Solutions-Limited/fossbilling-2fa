@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.4
+
+- Documentation and package metadata only. Requirements: FOSSBilling 0.8.9 and PHP 8.3 (FOSSBilling 0.8.9 requires PHP 8.3). README installation names the release archive and has a changelog summary. No code change.
+
 ## 1.0.3
 
 - Staff and client login show the two-factor code field on first load when 2FA is in use, so a normal sign-in is one `staff/login` / `client/login` POST (password + code).
