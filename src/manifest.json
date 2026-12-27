@@ -6,8 +6,8 @@
   "icon_url": "icon.svg",
   "homepage_url": "https://github.com/TAJ-IT-Solutions-Limited/fossbilling-2fa",
   "author": "TAJHOST",
-  "author_url": "https://tajhost.com",
+  "author_url": "https://tajhost.com/fossbilling/?utm_source=fossbilling-directory&utm_medium=referral&utm_campaign=2fa",
   "license": "Apache 2.0 - https://www.apache.org/licenses/LICENSE-2.0",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "minimum_fossbilling_version": "0.8.9"
 }

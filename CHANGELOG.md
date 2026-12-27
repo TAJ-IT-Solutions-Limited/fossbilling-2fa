@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5
+
+- Package metadata only: `author_url` points to the TAJHOST FOSSBilling extensions page. No code change.
+
+
 ## 1.0.4
 
 - Documentation and package metadata only. Requirements: FOSSBilling 0.8.9 and PHP 8.3 (FOSSBilling 0.8.9 requires PHP 8.3). README installation names the release archive and has a changelog summary. No code change.

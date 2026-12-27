@@ -38,7 +38,7 @@ Built and maintained by [TAJHOST](https://tajhost.com), the web hosting and IT s
 
 ### Manually
 
-1. Download `tajhost2fa-1.0.4.zip` (or the latest `tajhost2fa-<version>.zip`) from the [Releases](https://github.com/TAJ-IT-Solutions-Limited/fossbilling-2fa/releases) page or the FOSSBilling extensions directory, or build it with `php bin/package.php`. The archive has no wrapping folder and no `src/` prefix. It stays under 5 MiB.
+1. Download `tajhost2fa-1.0.5.zip` (or the latest `tajhost2fa-<version>.zip`) from the [Releases](https://github.com/TAJ-IT-Solutions-Limited/fossbilling-2fa/releases) page or the FOSSBilling extensions directory, or build it with `php bin/package.php`. The archive has no wrapping folder and no `src/` prefix. It stays under 5 MiB.
 2. Extract it to `modules/Tajhost2fa/` in your FOSSBilling installation. `manifest.json` and `icon.svg` must end up at `modules/Tajhost2fa/manifest.json` and `modules/Tajhost2fa/icon.svg`.
 3. In the admin panel, go to **Extensions → Tajhost2fa → Activate**.
 
@@ -108,6 +108,7 @@ Go to **System → Two-Factor Authentication**. The page is also linked as the m
 
 The full history is in [CHANGELOG.md](CHANGELOG.md).
 
+- **1.0.5:** package metadata only (author link). No code change.
 - **1.0.4:** documentation and package metadata only. Requirements are FOSSBilling 0.8.9 and PHP 8.3. No code change.
 - **1.0.3:** the code field is shown on the first load when 2FA is in use, so a normal sign-in is one request. A successful password check resets FOSSBilling's login rate limiter for that IP.
 - **1.0.2:** escalating locks (every third wrong code: 15, 30, then 60 minutes), Arabic plural forms in the lock message, and an activity line for each wrong code, lock, reused step and backup code.
